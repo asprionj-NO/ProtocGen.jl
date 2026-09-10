@@ -383,23 +383,10 @@ function _encode(e::AbstractProtoEncoder, i::Int, x::Vector{T}) where {T}
     return nothing
 end
 
-# Nested optional messages make the trim-verifier of JuliaC choke, i.e. it stops trying to
-# resolve into more depth of generic recursive function calls. By making it a generated
-# function -- it even has a static body -- this issue is -- TENTATIVELY -- resolved.
-# TODO: verify that it actually resolves the problem (testsuite does pass)
-# TODO: start to add trim-verification to the testsuite, at least using JET.@report_opt
-
-# function _encode(e::AbstractProtoEncoder, i::Int, x::T) where {T}
-#     encode_tag(e, i, LENGTH_DELIMITED)
-#     _with_size(_encode, e.io, e, x)
-#     return nothing
-# end
-@generated function _encode(e::AbstractProtoEncoder, i::Int, x::T) where {T}
-    return quote
-        encode_tag(e, i, LENGTH_DELIMITED)
-        _with_size(_encode, e.io, e, x)
-        return nothing
-    end
+function _encode(e::AbstractProtoEncoder, i::Int, x::T) where {T}
+    encode_tag(e, i, LENGTH_DELIMITED)
+    _with_size(_encode, e.io, e, x)
+    return nothing
 end
 
 # Groups

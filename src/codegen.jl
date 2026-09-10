@@ -1945,6 +1945,16 @@ function _emit_encode_field(io::IO, f::FieldModel)
         println(io, "            PB._encode(_e, ", f.number, ", _v", args, ")")
         println(io, "        end")
         println(io, "    end")
+    elseif f.is_message && !f.is_repeated
+        # Inline tag + _with_size for non-repeated message fields.
+        # Avoids the generic `where {T}` 3-arg _encode dispatch, which
+        # the JuliaC `--trim=safe` verifier cannot resolve when nested
+        # 2+ levels deep. Can be removed once the fix for this issue arrives:
+        # https://github.com/julialang/julia/issues/62661
+        println(io, "    ", f.encode_skip, " && begin")
+        println(io, "        PB.Codecs.encode_tag(_e, ", f.number, ", PB.Codecs.LENGTH_DELIMITED)")
+        println(io, "        PB.Codecs._with_size(PB._encode, _e.io, _e, _x.", f.jl_fieldname, ")")
+        println(io, "    end")
     else
         println(
             io,
